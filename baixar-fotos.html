@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baixar fotos do catálogo</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:640px;margin:30px auto;padding:0 16px;line-height:1.5}
+button{font-size:17px;padding:12px 22px;border:0;border-radius:8px;background:#1a1a1a;color:#fff;cursor:pointer;margin:6px 6px 6px 0}
+button:disabled{opacity:.4;cursor:default}
+#barra{height:18px;background:#ddd;border-radius:9px;overflow:hidden;margin:14px 0}
+#prog{height:100%;width:0;background:#b08d57;transition:width .2s}
+#log{font-size:14px;color:#444;white-space:pre-wrap}
+</style></head><body>
+<h1>Baixar fotos do catálogo</h1>
+<p>Esta página baixa todas as fotos e junta tudo em um arquivo ZIP, já com o <b>produtos.js</b> atualizado. Deixe esta janela aberta até terminar.</p>
+<button id="ini">1. Começar a baixar</button>
+<button id="zip" disabled>2. Salvar o ZIP</button>
+<div id="barra"><div id="prog"></div></div>
+<div id="status"><b>Aguardando...</b></div>
+<div id="log"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+var texto = '', urls = [], nomes = {}, blobs = {}, rodando = false;
+function $(i){return document.getElementById(i);}
+function nomeDe(u){ var p=u.replace('https://i.postimg.cc/','').split('/'); return 'image/produtos/'+p.join('-').replace(/[^A-Za-z0-9._-]/g,'_'); }
+function pausa(ms){return new Promise(function(r){setTimeout(r,ms);});}
+async function baixarUma(u){
+  for (var t=1;t<=6;t++){
+    try{
+      var ac = new AbortController(); var tm = setTimeout(function(){ac.abort();}, 20000);
+      var r = await fetch(u, {cache:'no-store', signal: ac.signal}); 
+      if (r.ok){ var b = await r.blob(); clearTimeout(tm); if (b.size>1000){ return b; } } clearTimeout(tm);
+    }catch(e){ try{clearTimeout(tm);}catch(x){} }
+    await pausa(1500*t + Math.random()*1000);
+  }
+  return null;
+}
+function atualizar(){
+  var ok = Object.keys(blobs).length;
+  $('prog').style.width = (100*ok/urls.length)+'%';
+  $('status').innerHTML = '<b>Baixadas: '+ok+' de '+urls.length+'</b>';
+}
+async function rodar(){
+  if (rodando) return; rodando = true; $('ini').disabled = true; $('zip').disabled = true;
+  if (!urls.length){
+    texto = await (await fetch('produtos.js?v='+Date.now())).text();
+    urls = Array.from(new Set(texto.match(/https:\/\/i\.postimg\.cc\/[^"'\s]+/g)||[]));
+    urls.forEach(function(u){nomes[u]=nomeDe(u);});
+  }
+  for (var rodada=1; rodada<=5; rodada++){
+    var faltam = urls.filter(function(u){return !blobs[u];});
+    if (!faltam.length) break;
+    $('log').textContent = 'Rodada '+rodada+': faltam '+faltam.length+' fotos...';
+    var fila = faltam.slice();
+    var trabalhadores = [];
+    for (var k=0;k<5;k++){
+      trabalhadores.push((async function(){
+        while (fila.length){
+          var u = fila.shift(); var b = await baixarUma(u);
+          if (b){ blobs[u]=b; atualizar(); }
+        }
+      })());
+    }
+    await Promise.all(trabalhadores);
+  }
+  atualizar();
+  var f = urls.filter(function(u){return !blobs[u];}).length;
+  $('log').textContent = f ? ('Faltaram '+f+' fotos. Clique em "Começar" de novo para tentar só essas, ou salve o ZIP assim mesmo.') : 'Pronto! Todas as fotos foram baixadas. Clique em "Salvar o ZIP".';
+  $('ini').disabled = false; $('ini').textContent = '1. Tentar de novo as que faltam';
+  $('zip').disabled = Object.keys(blobs).length===0;
+  rodando = false;
+}
+async function salvar(){
+  $('zip').disabled = true; $('log').textContent = 'Montando o ZIP...';
+  var z = new JSZip(), novo = texto;
+  Object.keys(blobs).forEach(function(u){ z.file(nomes[u], blobs[u]); novo = novo.split(u).join(nomes[u]); });
+  z.file('produtos.js', novo);
+  var conteudo = await z.generateAsync({type:'blob'});
+  var a = document.createElement('a'); a.href = URL.createObjectURL(conteudo); a.download = 'fotos-catalogo.zip';
+  document.body.appendChild(a); a.click(); a.remove();
+  $('log').textContent = 'ZIP salvo na pasta Downloads (fotos-catalogo.zip).'; $('zip').disabled = false;
+}
+$('ini').onclick = rodar; $('zip').onclick = salvar;
+</script></body></html>
