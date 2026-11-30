@@ -560,7 +560,7 @@ window.PRODUTOS = [
       "image/13RjxXsc-CB-156.jpg",
       "image/7hyKKYK4-CB-158.jpg",
       "image/1RpCfwz6-CB-169.jpg",
-      "https://i.postimg.cc/nc231xBZ/CB-172.jpg",
+      "image/nc231xBZ-CB-172.jpg",
       "image/ZKHwLmpn-CB-174.jpg",
       "image/MGMtxj4B-CB-176.jpg",
       "image/T1GcrNP3-CB-177.jpg",
@@ -1113,7 +1113,7 @@ window.PRODUTOS = [
       "image/tJ8qBNDc-CB-372.jpg",
       "image/xd90pCGs-CB-375.jpg",
       "image/bvqzVJHj-CB-383.jpg",
-      "https://i.postimg.cc/D0RvxP5c/CB-373.jpg",
+      "image/D0RvxP5c-CB-373.jpg",
     ],
   },
   {
